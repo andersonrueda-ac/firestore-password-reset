@@ -1,0 +1,231 @@
+<div class="flex w-screen h-screen bg-white">
+  <div class="flex flex-col items-center w-1/2 gap-10 px-10">
+    <img
+      src="/assets/logo-reclutador.webp"
+      alt="Logo de la empresa"
+      class="size-50 object-contain"
+    />
+    <h1 class="font-bold text-[#475569] text-2xl">Recuperar Contraseña</h1>
+
+    @if(loading()){
+    <div class="flex items-center justify-center h-fit flex-col gap-10 min-h-[250px]">
+      <div class="animate-spin rounded-full size-20 border-b-2 border-primary-500"></div>
+      <p>{{ loadingLabel() }}</p>
+    </div>
+    }@else { @if (actualFormStep() === 'email') {
+    <p class="text-sm">Ingresa correo para verificar tu identidad</p>
+    <form class="flex flex-col w-full max-w-[400px] gap-10">
+      <custom-tab-selector
+        [tabs]="['Correo', 'Documento de identidad']"
+        selectedTab="Correo"
+        (onTabSelected)="changeSendCodeBy($event)"
+      />
+      @if (sendCodeBy() === 'email') {
+      <div class="w-full h-fit">
+        <act-input
+          #emailInput
+          [showLabel]="false"
+          (input)="onEmailChange($event)"
+          [shadow]="false"
+          type="email"
+          placeholder="Correo electrónico"
+          [ngClass]="{
+            'border-red-500': !isEmailValid()
+          }"
+          class="border border-gray-500/25 rounded-sm h-10"
+        />
+        @if (!isEmailValid() && emailInputValue() !== '') {
+        <p class="text-red-500 text-xs mt-1">El correo electrónico es inválido</p>
+        }
+      </div>
+      <act-button
+        [color]="'primary'"
+        label="Enviar código"
+        type="button"
+        (click)="sendCodeByEmail(emailInput)"
+        [disabled]="!isEmailValid()"
+      />
+      } @if (sendCodeBy() === 'document') {
+      <div>
+        <act-dropdown
+          #documentTypeInput
+          [items]="[
+            {
+              label: 'Cédula de ciudadanía',
+              secondaryLabel: 'CC',
+              object: { label: 'Cédula de ciudadanía', value: 'CC' }
+            },
+            {
+              label: 'Cédula de extranjería',
+              secondaryLabel: 'CE',
+              object: { label: 'Cédula de extranjería', value: 'CE' }
+            },
+            {
+              label: 'Pasaporte',
+              secondaryLabel: 'PA',
+              object: { label: 'Pasaporte', value: 'PA' }
+            }
+          ]"
+          [canSelectNull]="false"
+          [canSearch]="false"
+          (itemSelected)="onDocumentTypeChange($event)"
+          [showLabel]="false"
+          labelItemType="tipo de documento"
+          class="border border-gray-500/25 rounded-sm h-10"
+        />
+      </div>
+      <div>
+        <act-input
+          #documentInput
+          [showLabel]="false"
+          [shadow]="false"
+          (input)="onDocumentChange($event)"
+          type="text"
+          placeholder="Documento de identidad"
+          class="border border-gray-500/25 rounded-sm h-10"
+        />
+      </div>
+      <act-button
+        [color]="'primary'"
+        label="Enviar código"
+        type="button"
+        (click)="sendCodeByDocument(documentInput)"
+        [disabled]="!isDocumentValid()"
+      />
+      }
+    </form>
+    } @if (actualFormStep() === 'otpcode') {
+    <p class="text-sm">Ingresa el código enviado a tu correo electrónico</p>
+    <form class="flex flex-col w-full max-w-[400px] gap-10">
+      <div class="flex gap-2 justify-center">
+        @for (i of otpDigits(); track $index) {
+        <input
+          #otpInput
+          type="text"
+          inputmode="numeric"
+          maxlength="1"
+          class="w-12 h-12 text-center text-lg border border-gray-500/25 rounded-sm focus:border-primary focus:outline-none"
+          (input)="onInput($event, $index)"
+          (keydown)="onKeyDown($event, $index)"
+          (paste)="onPaste($event, $index)"
+          [value]="otpDigits()[$index]"
+          [name]="'otp-' + $index"
+          autocomplete="off"
+        />
+        }
+      </div>
+      <act-button
+        [color]="'primary'"
+        label="Enviar código"
+        (click)="verifyCode()"
+        [disabled]="!isOtpValid()"
+      />
+    </form>
+    } @if (actualFormStep() === 'new_password') {
+    <p class="text-sm">Ingresa tu nueva contraseña</p>
+    <form class="flex flex-col w-full max-w-[400px] gap-4" [formGroup]="changePasswordForm">
+      <div class="w-full h-fit">
+        <act-input
+          [showLabel]="false"
+          [shadow]="false"
+          formControlName="password"
+          type="password"
+          placeholder="Nueva Contraseña"
+          [ngClass]="{
+            'border-red-500':
+              changePasswordForm.get('password')?.invalid &&
+              (changePasswordForm.get('password')?.dirty ||
+                changePasswordForm.get('password')?.touched)
+          }"
+          class="w-full border border-gray-500/25 rounded-sm h-10"
+        />
+        @if (changePasswordForm.get('password')?.errors?.['required'] &&
+        (changePasswordForm.get('password')?.dirty || changePasswordForm.get('password')?.touched))
+        {
+        <p class="text-red-500 text-xs mt-1">La contraseña es requerida</p>
+        } @if (changePasswordForm.get('password')?.errors?.['minlength'] &&
+        (changePasswordForm.get('password')?.dirty || changePasswordForm.get('password')?.touched))
+        {
+        <p class="text-red-500 text-xs mt-1">La contraseña debe tener al menos 8 caracteres</p>
+        }
+      </div>
+
+      <div class="w-full h-fit">
+        <act-input
+          [showLabel]="false"
+          [shadow]="false"
+          formControlName="confirmPassword"
+          type="password"
+          placeholder="Confirmar contraseña"
+          [ngClass]="{'border-red-500': (changePasswordForm.get('confirmPassword')?.invalid || changePasswordForm.errors?.['passwordMismatch']) && (changePasswordForm.get('confirmPassword')?.dirty || changePasswordForm.get('confirmPassword')?.touched)}"
+          class="w-full border border-gray-500/25 rounded-sm h-10"
+        />
+        @if (changePasswordForm.get('confirmPassword')?.errors?.['required'] &&
+        (changePasswordForm.get('confirmPassword')?.dirty ||
+        changePasswordForm.get('confirmPassword')?.touched)) {
+        <p class="text-red-500 text-xs mt-1">Por favor confirma tu contraseña</p>
+        } @if (changePasswordForm.errors?.['passwordMismatch'] &&
+        (changePasswordForm.get('confirmPassword')?.dirty ||
+        changePasswordForm.get('confirmPassword')?.touched)) {
+        <p class="text-red-500 text-xs mt-1">Las contraseñas no coinciden</p>
+        }
+      </div>
+
+      <act-button
+        [color]="'primary'"
+        label="Guardar cambios"
+        [disabled]="!changePasswordForm.valid"
+        (click)="changePassword()"
+      />
+    </form>
+    } @if (actualFormStep() === 'redirect') {
+    <span class="text-3xl font-bold">{{ counter() }}</span>
+    <div class="flex flex-col items-center gap-2">
+      <p class="text-lg">Tu contraseña ha sido cambiada correctamente</p>
+      <p class="text-sm text-gray-500">Redirigiendo a la pantalla de inicio de sesión</p>
+    </div>
+    <div class="w-full max-w-[400px]">
+      <act-button [color]="'primary'" label="Regresar al inicio de sesión" (click)="redirect()" />
+    </div>
+
+    } }
+    <hr class="w-full max-w-[400px] border-gray-500/50" />
+    <p>
+      ¿Ya tienes una cuenta? ingresa aqui
+      <a href="https://reclutador-qa.partnerdavinci.com/sign-in" class="text-blue-600"
+        >Iniciar sesión</a
+      >
+    </p>
+  </div>
+  <div class="w-1/2 h-full relative overflow-hidden">
+    <div
+      class="flex h-full transition-transform duration-700 ease-in-out"
+      [style.transform]="'translateX(' + -currentIndex() * 100 + '%)'"
+    >
+      @for (img of images; track $index) {
+      <div class="w-full h-full shrink-0">
+        <img [src]="img" class="w-full h-full object-cover" alt="slide" />
+      </div>
+      }
+    </div>
+  </div>
+</div>
+<act-modal
+  [show]="resultModal()"
+  (close)="resultModal.set(false)"
+  [showFooter]="true"
+  height="h-fit"
+>
+  <div class="flex flex-col justify-center items-center gap-2 min-h-[250px]">
+    <div class="bg-success-500 h-20 w-20 rounded-full p-3">
+      <img src="/icons/check.svg" alt="check mark" />
+    </div>
+    <h2 class="text-lg text-success-500 font-semibold mt-10">Contraseña cambiada correctamente</h2>
+    <p class="text-sm text-gray-500">Ahora puedes ingresar ocn tu nueva contraseña</p>
+  </div>
+  <footer modal-footer>
+    <div class="w-full max-w-[200px] mx-auto">
+      <act-button [color]="'success'" label="Aceptar" (click)="closeResultModal()" />
+    </div>
+  </footer>
+</act-modal>

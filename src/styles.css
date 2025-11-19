@@ -1,1 +1,26 @@
-/* You can add global styles to this file, and also import other style files */
+@import 'act-ui-core/styles.css';
+@import 'tailwindcss';
+
+@theme {
+  --font-roboto: 'Roboto', sans-serif;
+  --font-mars: 'Mars', sans-serif;
+  --color-mint-100: oklch(0.97 0.15 145);
+  --color-primary-300: #ffca41;
+  --color-primary-500: #ffbe41;
+  --color-primary-800: #cc9734;
+  --color-secondary-300: #514f4f;
+  --color-secondary-500: #2b2a2a;
+  --color-secondary-800: #1b1818;
+
+  --color-success-50: #d4fde1;
+  --color-success-100: #adfcc9;
+  --color-success-200: #55f29b;
+  --color-success-300: #4cdd8c;
+  --color-success-400: #43c47c;
+  --color-success-500: #3bb06f;
+  --color-success-600: #2c8a56;
+  --color-success-700: #206840;
+  --color-success-800: #12472a;
+  --color-success-900: #072715;
+  --color-success-950: #03170a;
+}
