@@ -34,13 +34,18 @@ export class LayoutComponent implements OnInit {
   public documentTypeInputValue = signal('');
   public isEmailValid = computed(() => this.checkValidation('email', this.emailInputValue()));
   public isDocumentValid = computed(() => this.checkValidation('document', this.documentInputValue(), this.documentTypeInputValue()));
-  public otpDigits = signal<any[]>(['', '', '', '']);
+  public otpDigits = signal<any[]>(['', '', '', '', '', '']);
   public isOtpValid = computed(() => this.otpDigits().every(digit => digit !== ''));
+  public userEmail = signal<string>('');
+  public emailError = signal<string>('');
+  public documentError = signal<string>('');
+  public otpError = signal<string>('');
 
   public changePasswordForm = new FormGroup({
     password: new FormControl('', [
       Validators.required,
-      Validators.minLength(8)
+      Validators.minLength(8),
+      Validators.pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\^!@#$%&+*.])/)
     ]),
     confirmPassword: new FormControl('', [
       Validators.required,
@@ -355,76 +360,126 @@ export class LayoutComponent implements OnInit {
       }
     }
   };
-  public sendCodeByEmail(email: any): void {
+  public sendCodeByEmail(): void {
     this.loading.set(true);
-    let emailValue: string;
-
-    // Handle both ElementRef and direct string cases
-    if (email?.nativeElement?.value !== undefined) {
-      emailValue = email.nativeElement.value;
-    } else {
-      emailValue = email;
-    }
+    const emailValue = this.emailInputValue();
 
     if (!emailValue) {
       this.loading.set(false);
       return;
     }
 
-    this.changePasswordService.sendEmail(emailValue).subscribe({
-      next: () => {
-        this.loading.set(false);
-        this.actualFormStep.set('otpcode');
+    this.emailError.set('');
+    this.changePasswordService.getUserByEmail(emailValue).subscribe({
+      next: (user) => {
+        this.userEmail.set(user.email);
+        this.changePasswordService.generateOtp(user.email).subscribe({
+          next: () => {
+            this.loading.set(false);
+            this.actualFormStep.set('otpcode');
+          },
+          error: (error: any) => {
+            this.loading.set(false);
+            console.error('Error al generar OTP:', error);
+            this.emailError.set('Error al generar el código. Intente nuevamente.');
+          }
+        });
       },
-      error: (error) => {
+      error: (error: any) => {
         this.loading.set(false);
-        console.error('Error al enviar el correo:', error);
+        console.error('Error al buscar usuario por correo:', error);
+        if (error.status === 404) {
+          this.emailError.set('Usuario no encontrado con este correo electrónico.');
+        } else {
+          this.emailError.set('Ocurrió un error inesperado. Intente nuevamente.');
+        }
       }
     });
   }
 
-  public sendCodeByDocument(document: any): void {
+  public sendCodeByDocument(): void {
     this.loading.set(true);
-    let documentValue: string;
-
-    // Handle both ElementRef and direct string cases
-    if (document?.nativeElement?.value !== undefined) {
-      documentValue = document.nativeElement.value;
-    } else {
-      documentValue = document;
-    }
+    const documentValue = this.documentInputValue();
 
     if (!documentValue) {
       this.loading.set(false);
       return;
     }
 
-    this.changePasswordService.sendDocument(documentValue).subscribe({
-      next: () => {
-        this.loading.set(false);
-        this.actualFormStep.set('otpcode');
+    this.documentError.set('');
+    this.changePasswordService.getUserByDocument(documentValue, this.documentTypeInputValue()).subscribe({
+      next: (user) => {
+        this.userEmail.set(user.email);
+        this.changePasswordService.generateOtp(user.email).subscribe({
+          next: () => {
+            this.loading.set(false);
+            this.actualFormStep.set('otpcode');
+          },
+          error: (error: any) => {
+            this.loading.set(false);
+            console.error('Error al generar OTP:', error);
+            this.documentError.set('Error al generar el código. Intente nuevamente.');
+          }
+        });
       },
-      error: (error) => {
+      error: (error: any) => {
         this.loading.set(false);
-        console.error('Error al enviar el documento:', error);
+        console.error('Error al buscar usuario por documento:', error);
+        if (error.status === 404) {
+          this.documentError.set('Usuario no encontrado con este documento.');
+        } else {
+          this.documentError.set('Ocurrió un error inesperado. Intente nuevamente.');
+        }
       }
     });
   }
+
+  public isOtpExpired = signal(false);
 
   public verifyCode(): void {
     this.loading.set(true);
     const code = this.otpDigits().join('');
     console.log('Código ingresado:', code);
-    this.changePasswordService.verifyCode(code).subscribe({
-      next: () => {
+    this.otpError.set('');
+    this.isOtpExpired.set(false);
+
+    this.changePasswordService.validateOtp(this.userEmail(), code).subscribe({
+      next: (response) => {
         this.loading.set(false);
-        this.actualFormStep.set('new_password');
+        if (response && response.valid) {
+          this.actualFormStep.set('new_password');
+        } else {
+          console.error('Código inválido');
+          this.otpError.set('El código ingresado es incorrecto.');
+        }
       },
-      error: (error) => {
+      error: (error: any) => {
         this.loading.set(false);
         console.error('Error al verificar el código:', error);
+
+        if (error.status === 429) {
+          // Bloqueado por intentos
+          const message = error.error?.message || 'Has excedido el número máximo de intentos.';
+          this.otpError.set(message);
+          this.isOtpExpired.set(false);
+        } else if (error.status === 401) {
+          // Código expirado
+          const message = error.error?.message || 'El código ha expirado.';
+          this.otpError.set(message);
+          this.isOtpExpired.set(true);
+        } else {
+          this.otpError.set('Ocurrió un error al verificar el código.');
+          this.isOtpExpired.set(false);
+        }
       }
     });
+  }
+
+  public restartProcess(): void {
+    this.otpDigits.set(['', '', '', '', '', '']);
+    this.otpError.set('');
+    this.isOtpExpired.set(false);
+    this.actualFormStep.set('email');
   }
 
   public changePassword(): void {
@@ -435,17 +490,17 @@ export class LayoutComponent implements OnInit {
       return;
     }
     console.log('Contraseña ingresada:', password);
-    this.changePasswordService.changePassword(password).subscribe({
+    this.changePasswordService.updatePassword(this.userEmail(), password).subscribe({
       next: () => {
         this.loading.set(false);
         this.actualFormStep.set('redirect');
         this.showResultModal();
         this.startCountDown();
       },
-      error: (error) => {
+      error: (error: any) => {
         this.loading.set(false);
         console.error('Error al cambiar la contraseña:', error);
-        this.showResultModal();
+        // this.showResultModal(); // Maybe show error modal instead?
       }
     });
   }

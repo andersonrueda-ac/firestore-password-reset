@@ -35,17 +35,19 @@
           class="border border-gray-500/25 rounded-sm h-10"
         />
         @if (!isEmailValid() && emailInputValue() !== '') {
-        <p class="text-red-500 text-xs mt-1">El correo electrónico es inválido</p>
+        <p class="text-red-500 text-sm mt-1">El correo electrónico es inválido</p>
         }
       </div>
       <act-button
         [color]="'primary'"
-        label="Enviar código"
+        label="Enviar correo"
         type="button"
-        (click)="sendCodeByEmail(emailInput)"
+        (click)="sendCodeByEmail()"
         [disabled]="!isEmailValid()"
       />
-      } @if (sendCodeBy() === 'document') {
+      @if (emailError()) {
+      <p class="text-red-500 text-sm mt-1">{{ emailError() }}</p>
+      } } @if (sendCodeBy() === 'document') {
       <div>
         <act-dropdown
           #documentTypeInput
@@ -61,9 +63,24 @@
               object: { label: 'Cédula de extranjería', value: 'CE' }
             },
             {
+              label: 'Permiso de protección temporal',
+              secondaryLabel: 'PT',
+              object: { label: 'Permiso de protección temporal', value: 'PT' }
+            },
+            {
               label: 'Pasaporte',
-              secondaryLabel: 'PA',
-              object: { label: 'Pasaporte', value: 'PA' }
+              secondaryLabel: 'PSD',
+              object: { label: 'Pasaporte', value: 'PSD' }
+            },
+            {
+              label: 'Carnet diplomático',
+              secondaryLabel: 'CD',
+              object: { label: 'Carnet diplomático', value: 'CD' }
+            },
+            {
+              label: 'Tarjeta de identidad',
+              secondaryLabel: 'TI',
+              object: { label: 'Tarjeta de identidad', value: 'TI' }
             }
           ]"
           [canSelectNull]="false"
@@ -87,12 +104,14 @@
       </div>
       <act-button
         [color]="'primary'"
-        label="Enviar código"
+        label="Validar  código"
         type="button"
-        (click)="sendCodeByDocument(documentInput)"
+        (click)="sendCodeByDocument()"
         [disabled]="!isDocumentValid()"
       />
-      }
+      @if (documentError()) {
+      <p class="text-red-500 text-sm mt-1">{{ documentError() }}</p>
+      } }
     </form>
     } @if (actualFormStep() === 'otpcode') {
     <p class="text-sm">Ingresa el código enviado a tu correo electrónico</p>
@@ -120,6 +139,16 @@
         (click)="verifyCode()"
         [disabled]="!isOtpValid()"
       />
+      @if (otpError()) {
+      <p class="text-red-500 text-sm mt-1">{{ otpError() }}</p>
+      @if (isOtpExpired()) {
+      <p class="text-sm mt-2 text-center">
+        <span class="text-gray-500">¿Necesitas un nuevo código? </span>
+        <button (click)="restartProcess()" class="text-primary-500 font-semibold hover:underline">
+          Clic aquí
+        </button>
+      </p>
+      } }
     </form>
     } @if (actualFormStep() === 'new_password') {
     <p class="text-sm">Ingresa tu nueva contraseña</p>
@@ -142,11 +171,15 @@
         @if (changePasswordForm.get('password')?.errors?.['required'] &&
         (changePasswordForm.get('password')?.dirty || changePasswordForm.get('password')?.touched))
         {
-        <p class="text-red-500 text-xs mt-1">La contraseña es requerida</p>
-        } @if (changePasswordForm.get('password')?.errors?.['minlength'] &&
+        <p class="text-red-500 text-sm mt-1">La contraseña es requerida</p>
+        } @if ((changePasswordForm.get('password')?.errors?.['pattern'] ||
+        changePasswordForm.get('password')?.errors?.['minlength']) &&
         (changePasswordForm.get('password')?.dirty || changePasswordForm.get('password')?.touched))
         {
-        <p class="text-red-500 text-xs mt-1">La contraseña debe tener al menos 8 caracteres</p>
+        <p class="text-red-500 text-sm mt-1">
+          La contraseña debe tener al menos 8 caracteres, una mayúscula, una minúscula, un número y
+          un carácter especial ^!@#$%&+*.
+        </p>
         }
       </div>
 
@@ -163,11 +196,11 @@
         @if (changePasswordForm.get('confirmPassword')?.errors?.['required'] &&
         (changePasswordForm.get('confirmPassword')?.dirty ||
         changePasswordForm.get('confirmPassword')?.touched)) {
-        <p class="text-red-500 text-xs mt-1">Por favor confirma tu contraseña</p>
+        <p class="text-red-500 text-sm mt-1">Por favor confirma tu contraseña</p>
         } @if (changePasswordForm.errors?.['passwordMismatch'] &&
         (changePasswordForm.get('confirmPassword')?.dirty ||
         changePasswordForm.get('confirmPassword')?.touched)) {
-        <p class="text-red-500 text-xs mt-1">Las contraseñas no coinciden</p>
+        <p class="text-red-500 text-sm mt-1">Las contraseñas no coinciden</p>
         }
       </div>
 

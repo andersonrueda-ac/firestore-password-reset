@@ -14,20 +14,23 @@ export class ChangePasswordService {
   // private API_URL = 'https://reclutador-qa.partnerdavinci.com/api/v1';
   private API_URL = 'http://localhost:3000';
 
-  sendEmail(email: string): Observable<void> {
-    return this.http.get<void>(`${this.API_URL}/users/000zlmmozwUpHNvWGyp117vyXJ11`);
+  getUserByEmail(email: string): Observable<any> {
+    return this.http.get<any>(`${this.API_URL}/users/email/${email}`);
   }
 
-  sendDocument(document: string): Observable<void> {
-    return this.http.get<void>(`${this.API_URL}/users/000zlmmozwUpHNvWGyp117vyXJ11`);
+  getUserByDocument(documentNumber: string, documentType: string): Observable<any> {
+    return this.http.get<any>(`${this.API_URL}/users/document/${documentNumber}/${documentType}`);
   }
 
-  verifyCode(code: string): Observable<void> {
-    return this.http.get<void>(`${this.API_URL}/users/000zlmmozwUpHNvWGyp117vyXJ11`);
+  generateOtp(email: string): Observable<any> {
+    return this.http.post<any>(`${this.API_URL}/otps/generate`, { email });
   }
 
-  changePassword(password: string): Observable<void> {
-    return this.http.get<void>(` ${this.API_URL}/users/000zlmmozwUpHNvWGyp117vyXJ11`);
+  validateOtp(email: string, token: string): Observable<any> {
+    return this.http.post<any>(`${this.API_URL}/otps/validate`, { email, token });
   }
 
+  updatePassword(email: string, newPassword: string): Observable<any> {
+    return this.http.patch<any>(`${this.API_URL}/users/update-password`, { email, newPassword });
+  }
 }
