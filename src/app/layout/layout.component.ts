@@ -80,7 +80,7 @@ export class LayoutComponent implements OnInit {
         firstInput.nativeElement.focus();
       }
       // Agregar event listener solo para Ctrl+V
-      document.addEventListener('keydown', this.handleGlobalKeyDown);
+      // document.addEventListener('keydown', this.handleGlobalKeyDown);
     }, 100);
   }
 
@@ -106,21 +106,17 @@ export class LayoutComponent implements OnInit {
   }
   public onDocumentChange(event: Event) {
     const target = event.target as HTMLInputElement;
-    // console.log('Documento', target.value);
     if (target) {
       this.documentInputValue.set(target.value);
     }
   }
   public onDocumentTypeChange(event: any) {
-    // console.log('Tipo de documento', event.object.value);
     if (event.object) {
       this.documentTypeInputValue.set(event.object.value);
     }
   }
   public checkValidation(type: 'email' | 'document', value: string | number, documentType?: string) {
     value = value.toString().trim();
-    console.log('Tipo de documento', documentType);
-
     if (type === 'email') {
       const emailRegex =
         /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
@@ -150,36 +146,23 @@ export class LayoutComponent implements OnInit {
   /*** OTP CODE ***/
   public onInput(event: Event, index: number): void {
     const input = event.target as HTMLInputElement;
-    let value = input.value;
+    let value = input.value.replace(/\D/g, '');
 
-    // Limpiar el valor si no es un número
-    if (value && !/^\d*$/.test(value)) {
-      input.value = this.otpDigits()[index] || '';
-      return;
-    }
-
-    // Tomar solo el último carácter si se pega más de uno
     if (value.length > 1) {
       value = value.charAt(value.length - 1);
-      input.value = value;
     }
 
-    // Actualizar el modelo
-    this.otpDigits.set([...this.otpDigits()]); // Crear nuevo array para forzar la detección de cambios
-    this.otpDigits()[index] = value;
+    const otp = [...this.otpDigits()];
+    otp[index] = value;
+    this.otpDigits.set(otp);
 
-    // Mover al siguiente campo si hay un valor y no es el último
-    if (value && index < this.otpDigits().length - 1) {
-      requestAnimationFrame(() => {
-        const nextInput = this.otpInputs.toArray()[index + 1];
-        if (nextInput) {
-          nextInput.nativeElement.focus();
-          nextInput.nativeElement.select();
-        }
-      });
+    if (value && index < otp.length - 1) {
+      const next = this.otpInputs.toArray()[index + 1];
+      next.nativeElement.focus();
+      next.nativeElement.select();
     }
-    console.log(this.otpDigits);
   }
+
   public onKeyDown(event: KeyboardEvent, index: number): void {
     // Manejar Backspace
     if (event.key === 'Backspace') {
@@ -221,97 +204,44 @@ export class LayoutComponent implements OnInit {
     }
   }
   public onPaste(event: ClipboardEvent, index: number): void {
-    console.log('Paste event triggered', { event, index });
     event.preventDefault();
 
-    try {
-      // Try both 'text/plain' and 'text' for better compatibility
-      const pastedData = event.clipboardData?.getData('text/plain') ||
-        event.clipboardData?.getData('text');
+    const pasteData = event.clipboardData?.getData('text') ?? '';
+    const numbers = pasteData.replace(/\D/g, '').split(''); // Solo dígitos
 
-      console.log('Pasted data:', pastedData);
+    if (numbers.length === 0) return;
 
-      if (!pastedData) {
-        console.log('No pasted data found');
-        // Try alternative method to get clipboard data
-        navigator.clipboard.readText().then(text => {
-          console.log('Clipboard content (via navigator):', text);
-          if (text) {
-            this.processPastedText(text, index);
-          }
-        }).catch(err => {
-          console.error('Error reading clipboard:', err);
-        });
-        return;
+    const otp = [...this.otpDigits()];
+
+    let i = index;
+    numbers.forEach(num => {
+      if (i < otp.length) {
+        otp[i] = num;
+        i++;
       }
+    });
 
-      this.processPastedText(pastedData, index);
+    this.otpDigits.set(otp);
 
-      // Filtrar solo dígitos y limitar al número de campos restantes
-      const maxDigits = this.otpDigits.length - index;
-      console.log('Max digits to process:', maxDigits);
+    // Focus en el siguiente input vacío
+    const nextIndex = otp.findIndex((d) => d === '');
+    const targetIndex = nextIndex === -1 ? otp.length - 1 : nextIndex;
 
-      const digits = pastedData.replace(/\D/g, '').slice(0, maxDigits).split('');
-      console.log('Processed digits:', digits);
-
-      if (digits.length === 0) {
-        console.log('No valid digits found in pasted data');
-        return;
-      }
-
-      // Crear una copia del array para la actualización
-      const newOtpDigits = [...this.otpDigits()];
-      console.log('Current OTP before paste:', [...newOtpDigits]);
-
-      // Actualizar los dígitos
-      digits.forEach((digit, i) => {
-        const targetIndex = index + i;
-        if (targetIndex < this.otpDigits.length) {
-          newOtpDigits[targetIndex] = digit;
-        }
-      });
-
-      console.log('OTP after paste (before update):', [...newOtpDigits]);
-
-      // Actualizar el modelo de una sola vez
-      this.otpDigits.set([...newOtpDigits]);
-      console.log('OTP after state update:', this.otpDigits());
-
-      // Enfocar el siguiente campo después del último dígito pegado
-      const nextIndex = Math.min(index + digits.length, this.otpDigits().length - 1);
-      console.log('Next index to focus:', nextIndex);
-
-      // Usar setTimeout para asegurar que el DOM se actualice primero
-      setTimeout(() => {
-        const inputs = this.otpInputs.toArray();
-        console.log('Available inputs:', inputs.length);
-
-        const nextInput = inputs[nextIndex];
-        if (nextInput && nextInput.nativeElement) {
-          console.log('Focusing input at index:', nextIndex);
-          nextInput.nativeElement.focus();
-          nextInput.nativeElement.select();
-        } else {
-          console.error('Could not find input at index:', nextIndex);
-        }
-      }, 0);
-    } catch (error) {
-      console.error('Error in onPaste:', error);
+    const inputs = this.otpInputs.toArray();
+    if (inputs[targetIndex]) {
+      inputs[targetIndex].nativeElement.focus();
+      inputs[targetIndex].nativeElement.select();
     }
   }
+
   // Método auxiliar para procesar el texto pegado
   // Cambiado a público para que sea accesible desde el manejador de eventos global
   public processPastedText(text: string, startIndex: number): void {
-    console.log('Processing pasted text:', text);
-
     // Filtrar solo dígitos y limitar al número de campos restantes
     const maxDigits = this.otpDigits.length - startIndex;
     const digits = text.replace(/\D/g, '').slice(0, maxDigits).split('');
 
-    console.log('Extracted digits:', digits);
-
     if (digits.length === 0) {
-      console.log('No valid digits found');
       return;
     }
 
@@ -439,7 +369,6 @@ export class LayoutComponent implements OnInit {
   public verifyCode(): void {
     this.loading.set(true);
     const code = this.otpDigits().join('');
-    console.log('Código ingresado:', code);
     this.otpError.set('');
     this.isOtpExpired.set(false);
 
@@ -489,7 +418,6 @@ export class LayoutComponent implements OnInit {
       this.loading.set(false);
       return;
     }
-    console.log('Contraseña ingresada:', password);
     this.changePasswordService.updatePassword(this.userEmail(), password).subscribe({
       next: () => {
         this.loading.set(false);
@@ -527,7 +455,6 @@ export class LayoutComponent implements OnInit {
     this.resultModal.set(false);
   }
   public changeSendCodeBy(event: string): void {
-    console.log('Event:', event);
     if (event === 'Correo') {
       this.sendCodeBy.set('email');
       this.documentInputValue.set('');

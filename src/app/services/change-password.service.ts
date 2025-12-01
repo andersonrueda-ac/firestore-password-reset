@@ -11,8 +11,8 @@ export class ChangePasswordService {
 
   private http = inject(HttpClient);
 
-  // private API_URL = 'https://reclutador-qa.partnerdavinci.com/api/v1';
-  private API_URL = 'http://localhost:3000';
+  private API_URL = 'https://api-password-recovery-reclutador-989038948868.us-east1.run.app';
+  // private API_URL = 'http://localhost:3000';
 
   getUserByEmail(email: string): Observable<any> {
     return this.http.get<any>(`${this.API_URL}/users/email/${email}`);
