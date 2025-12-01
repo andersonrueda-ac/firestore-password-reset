@@ -22,15 +22,16 @@ export class ChangePasswordService {
     return this.http.get<any>(`${this.API_URL}/users/document/${documentNumber}/${documentType}`);
   }
 
-  generateOtp(email: string): Observable<any> {
-    return this.http.post<any>(`${this.API_URL}/otps/generate`, { email });
+  generateOtp(data: { email?: string, documentNumber?: string, documentType?: string, userName?: string }): Observable<any> {
+    return this.http.post<any>(`${this.API_URL}/otps/generate`, data);
   }
 
-  validateOtp(email: string, token: string): Observable<any> {
-    return this.http.post<any>(`${this.API_URL}/otps/validate`, { email, token });
+  validateOtp(data: { email?: string, documentNumber?: string, documentType?: string, token: string }): Observable<any> {
+    return this.http.post<any>(`${this.API_URL}/otps/validate`, data);
   }
 
   updatePassword(email: string, newPassword: string): Observable<any> {
     return this.http.patch<any>(`${this.API_URL}/users/update-password`, { email, newPassword });
   }
 }
+

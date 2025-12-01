@@ -40,6 +40,16 @@ export class LayoutComponent implements OnInit {
   public emailError = signal<string>('');
   public documentError = signal<string>('');
   public otpError = signal<string>('');
+  public showPassword = signal(false);
+  public showConfirmPassword = signal(false);
+
+  public togglePasswordVisibility(): void {
+    this.showPassword.update(value => !value);
+  }
+
+  public toggleConfirmPasswordVisibility(): void {
+    this.showConfirmPassword.update(value => !value);
+  }
 
   public changePasswordForm = new FormGroup({
     password: new FormControl('', [
@@ -125,19 +135,7 @@ export class LayoutComponent implements OnInit {
 
       let isDocumentValid = false;
       let isDocumentTypeValid = documentType!.length > 0;
-      if (documentType === 'CC') {
-        const cedulaRegex =
-          /^[0-9]{10}$/;
-        isDocumentValid = cedulaRegex.test(value);
-      } else if (documentType === 'CE') {
-        const cedulaExtranjeriaRegex =
-          /^[0-9]{12}$/;
-        isDocumentValid = cedulaExtranjeriaRegex.test(value);
-      } else if (documentType === 'PA') {
-        const pasaporteRegex =
-          /^[A-Z0-9]{9}$/;
-        isDocumentValid = pasaporteRegex.test(value);
-      }
+      isDocumentValid = value.length >= 6;
       return isDocumentValid && isDocumentTypeValid;
     }
     return false;
@@ -303,7 +301,7 @@ export class LayoutComponent implements OnInit {
     this.changePasswordService.getUserByEmail(emailValue).subscribe({
       next: (user) => {
         this.userEmail.set(user.email);
-        this.changePasswordService.generateOtp(user.email).subscribe({
+        this.changePasswordService.generateOtp({ email: user.email }).subscribe({
           next: () => {
             this.loading.set(false);
             this.actualFormStep.set('otpcode');
@@ -321,7 +319,7 @@ export class LayoutComponent implements OnInit {
         if (error.status === 404) {
           this.emailError.set('Usuario no encontrado con este correo electrónico.');
         } else {
-          this.emailError.set('Ocurrió un error inesperado. Intente nuevamente.');
+          this.emailError.set('Error de servicio. Intente nuevamente.');
         }
       }
     });
@@ -340,7 +338,7 @@ export class LayoutComponent implements OnInit {
     this.changePasswordService.getUserByDocument(documentValue, this.documentTypeInputValue()).subscribe({
       next: (user) => {
         this.userEmail.set(user.email);
-        this.changePasswordService.generateOtp(user.email).subscribe({
+        this.changePasswordService.generateOtp({ email: user.email }).subscribe({
           next: () => {
             this.loading.set(false);
             this.actualFormStep.set('otpcode');
@@ -358,7 +356,7 @@ export class LayoutComponent implements OnInit {
         if (error.status === 404) {
           this.documentError.set('Usuario no encontrado con este documento.');
         } else {
-          this.documentError.set('Ocurrió un error inesperado. Intente nuevamente.');
+          this.documentError.set('Error de servicio. Intente nuevamente.');
         }
       }
     });
@@ -372,7 +370,7 @@ export class LayoutComponent implements OnInit {
     this.otpError.set('');
     this.isOtpExpired.set(false);
 
-    this.changePasswordService.validateOtp(this.userEmail(), code).subscribe({
+    this.changePasswordService.validateOtp({ email: this.userEmail(), token: code }).subscribe({
       next: (response) => {
         this.loading.set(false);
         if (response && response.valid) {
