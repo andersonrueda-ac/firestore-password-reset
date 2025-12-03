@@ -113,8 +113,14 @@
       <p class="text-red-500 text-sm mt-1">{{ documentError() }}</p>
       } }
     </form>
-    } @if (actualFormStep() === 'otpcode') {
+    } @if (actualFormStep() === 'otpcode') { @if (obfuscatedEmail()) {
+    <p class="text-sm">
+      Ingresa el código enviado a
+      <span class="font-semibold text-primary-500">{{ obfuscatedEmail() }}</span>
+    </p>
+    } @else {
     <p class="text-sm">Ingresa el código enviado a tu correo electrónico</p>
+    }
     <form class="flex flex-col w-full max-w-[400px] gap-10">
       <div class="flex gap-2 justify-center">
         @for (i of otpDigits(); track $index) {

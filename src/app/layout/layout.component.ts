@@ -37,6 +37,7 @@ export class LayoutComponent implements OnInit {
   public otpDigits = signal<any[]>(['', '', '', '', '', '']);
   public isOtpValid = computed(() => this.otpDigits().every(digit => digit !== ''));
   public userEmail = signal<string>('');
+  public obfuscatedEmail = signal<string>('');
   public emailError = signal<string>('');
   public documentError = signal<string>('');
   public otpError = signal<string>('');
@@ -302,8 +303,12 @@ export class LayoutComponent implements OnInit {
       next: (user) => {
         this.userEmail.set(user.email);
         this.changePasswordService.generateOtp({ email: user.email }).subscribe({
-          next: () => {
+          next: (response: any) => {
             this.loading.set(false);
+            // Guardar el email ofuscado si viene en la respuesta
+            if (response.email) {
+              this.obfuscatedEmail.set(response.email);
+            }
             this.actualFormStep.set('otpcode');
           },
           error: (error: any) => {
@@ -339,8 +344,12 @@ export class LayoutComponent implements OnInit {
       next: (user) => {
         this.userEmail.set(user.email);
         this.changePasswordService.generateOtp({ email: user.email }).subscribe({
-          next: () => {
+          next: (response: any) => {
             this.loading.set(false);
+            // Guardar el email ofuscado si viene en la respuesta
+            if (response.email) {
+              this.obfuscatedEmail.set(response.email);
+            }
             this.actualFormStep.set('otpcode');
           },
           error: (error: any) => {
@@ -406,6 +415,7 @@ export class LayoutComponent implements OnInit {
     this.otpDigits.set(['', '', '', '', '', '']);
     this.otpError.set('');
     this.isOtpExpired.set(false);
+    this.obfuscatedEmail.set('');
     this.actualFormStep.set('email');
   }
 
